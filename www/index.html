@@ -888,7 +888,7 @@ let toastT;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
 
 /* ====== Navegación ====== */
-const APP_VERSION = '3.0.4';
+const APP_VERSION = '3.0.5';
 
 /* ====== Actualizaciones desde GitHub Releases ====== */
 const GH_REPO = 'LuisARF04/mis-finanzas'; // usuario/repositorio donde se compila el APK
@@ -992,7 +992,7 @@ try {
 } catch (e) {}
 function applyAnim() { document.documentElement.classList.toggle('no-anim', !S.anim); }
 function toggleAnim() { S.anim = !S.anim; save(); applyAnim(); render(); toast(S.anim ? 'Animaciones activadas' : 'Animaciones desactivadas'); }
-function toggleFullAccList() { S.fullAccList = !S.fullAccList; save(); render(); toast(S.fullAccList ? 'Mostrando todas las cuentas' : 'Volviendo a la pila de cuentas'); }
+function toggleFullAccList() { S.fullAccList = !S.fullAccList; save(); render(); toast(S.fullAccList ? 'Mostrando todas las cuentas' : 'Cuentas contraídas de nuevo'); }
 function render() {
   const views = { home: vHome, history: vHistory, cards: vCards, counter: vCounter, stats: vStats, settings: vSettings, store: vStore };
   const main = $('#main');
@@ -1116,9 +1116,8 @@ function stack() {
   const vis = homeCards();
   if (!vis.length) return `<div class="empty">No hay cuentas para mostrar. Aquí aparecen las que tienen saldo y están marcadas en Tarjetas.</div>`;
   if (!vis.some(c => c.id === UI.sel)) UI.sel = vis[0].id;
-  if (S.fullAccList) return fullAccountsHTML(vis);
   // Contraída: solo la cuenta elegida. Desplegada: la lista de cuentas y, abajo, la elegida.
-  const open = UI.accOpen && vis.length > 1;
+  const open = (UI.accOpen || S.fullAccList) && vis.length > 1;   // con "ver todas las cuentas" la pila siempre queda desplegada
   const order = open ? vis.filter(c => c.id !== UI.sel).concat(cardById(UI.sel)) : [cardById(UI.sel)];
   return `<div class="stack">${order.map((c, i) => {
     const front = i === order.length - 1, bal = cardBal(c);
@@ -1134,27 +1133,12 @@ function stack() {
     </div>`;
   }).join('')}</div>`;
 }
-// Muestra siempre todas las cuentas completas, una debajo de otra, sin colapsar (opción de Ajustes)
-function fullAccountsHTML(vis) {
-  return `<div class="stack full">${vis.map((c, i) => {
-    const bal = cardBal(c);
-    return `<div class="stack-card front" style="--i:${i};--bc:${BRANDS[c.brand].c};z-index:${i + 1}" onclick="openCardDetail('${c.id}')">
-      <div class="sc-row">${brandIcon(c.brand)}
-        <div class="sc-id"><div class="sc-name"><i class="cdot" style="background:${accent(c)}"></i><span class="ell">${esc(acctTitle(c))}</span></div><div class="sc-sub">${esc(acctSub(c))}</div></div>
-        <button class="acc-check ${c.included ? 'on' : ''}" onclick="event.stopPropagation();toggleInclude('${c.id}')" aria-label="Incluir en el saldo">${c.included ? I.check : ''}</button></div>
-      <div class="sc-front">
-        <div class="muted">${esc(c.holder || 'Saldo')}</div>
-        <div class="sc-bal">${num(bal)}<small>${c.currency}</small></div>
-        ${c.currency !== 'CUP' ? `<div class="muted small">≈ ${money(toCUP(bal, c.currency), 'CUP')}</div>` : ''}
-      </div>
-    </div>`;
-  }).join('')}</div>`;
-}
-function selectCard(id) { UI.sel = id; UI.justSel = id; UI.accOpen = false; render(); }   // al elegir una cuenta, la lista se contrae
+function selectCard(id) { UI.sel = id; UI.justSel = id; UI.accOpen = false; render(); }   // con la opción de ver todas, la pila sigue desplegada   // al elegir una cuenta, la lista se contrae
 // Píldora junto al título "Mis Cuentas" (solo si hay más de una cuenta que mostrar)
 function accToggleBtn() {
   const n = homeCards().length;
   if (n < 2) return '';
+  if (S.fullAccList) return `<span class="sc-toggle"><span>${n}</span></span>`;
   const open = UI.accOpen;
   return `<button class="sc-toggle ${open ? 'open' : ''}" onclick="toggleAccounts()" aria-expanded="${open}" aria-label="${open ? 'Contraer la lista de cuentas' : 'Ver la lista de cuentas'}"><span>${n}</span>${I.chevR}</button>`;
 }
