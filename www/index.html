@@ -888,7 +888,7 @@ let toastT;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
 
 /* ====== Navegación ====== */
-const APP_VERSION = '3.0.5';
+const APP_VERSION = '3.0.6';
 
 /* ====== Actualizaciones desde GitHub Releases ====== */
 const GH_REPO = 'LuisARF04/mis-finanzas'; // usuario/repositorio donde se compila el APK
@@ -1661,7 +1661,8 @@ function vSettings() {
   </div>
   <p class="muted small" style="margin:-4px 4px 0;line-height:1.5">Tu móvil va dentro del QR de tus tarjetas de Transfermóvil.</p>
 
-  <div class="set-title">Tasa de cambio</div>
+  <div class="set-title" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Tasa de cambio</span>
+    <button id="rate-btn" class="icon-btn sm" onclick="updateStreetRate()" aria-label="Actualizar tasas de cambio">${I.refresh}</button></div>
   <div class="set-group">
     <div class="set-row"><div class="grow"><div>1 USD</div><div class="muted small">Efectivo, VISA, PayPal, Clásica, Tropical</div></div>
       <div class="rate-view">${nf.format(S.rates.USD)} <span class="muted">CUP</span></div></div>
@@ -1936,17 +1937,20 @@ async function fetchStreetRate() {
   return data;
 }
 async function updateStreetRate(silent) {
-  const btn = $('#eltoque-btn');
-  if (btn) { btn.dataset.orig = btn.dataset.orig ?? btn.innerHTML; btn.innerHTML = 'Buscando…'; btn.disabled = true; }
+  const btn = $('#rate-btn');
+  if (btn) { btn.classList.add('spin'); btn.disabled = true; }
   try {
     const data = await fetchStreetRate();
+    const antes = [S.rates.USD, S.rates.MLC, S.rates.SQP].join();
     S.rates.USD = +data.usd; if (data.mlc) S.rates.MLC = +data.mlc; if (data.sqp) S.rates.SQP = +data.sqp;
     save();
-    if (!silent) { render(); toast('Tasa actualizada: 1 USD = ' + nf.format(S.rates.USD) + ' CUP'); }
+    const igual = antes === [S.rates.USD, S.rates.MLC, S.rates.SQP].join();
+    if (!silent) { render(); toast(igual ? 'Las tasas ya estaban al día: 1 USD = ' + nf.format(S.rates.USD) + ' CUP' : 'Tasas actualizadas: 1 USD = ' + nf.format(S.rates.USD) + ' CUP'); }
   } catch (e) {
-    if (!silent) toast('No se pudo traer la tasa todavía. Intenta más tarde.');
+    if (!silent) toast('No se pudieron traer las tasas. Revisa tu conexión e intenta de nuevo.');
   } finally {
-    if (btn) { btn.innerHTML = btn.dataset.orig; btn.disabled = false; }
+    const b2 = $('#rate-btn');
+    if (b2) { b2.classList.remove('spin'); b2.disabled = false; }
   }
 }
 /* --- Confirmaciones --- */
