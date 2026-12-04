@@ -33,7 +33,7 @@ jobs:
         continue-on-error: true
         run: >
           npx @capacitor/assets generate --android
-          --iconBackgroundColor '#14161b' --iconBackgroundColorDark '#14161b'
+          --iconBackgroundColor '#1B2A4A' --iconBackgroundColorDark '#1B2A4A'
           --splashBackgroundColor '#14161b' --splashBackgroundColorDark '#14161b'
 
       - name: Copiar la web al proyecto
